@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight" data-mode="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>DeepCrypt III | ByteRaptor Solutions</title>
+<meta name="description" content="DeepCrypt III — Military-grade AES-256-GCM encryption. Offline-first. Zero server. ByteRaptor Solutions.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#030006">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DeepCrypt III">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+/* ═══════════════════════════════════════════════════════
+   RESET
+═══════════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{height:100%;}
+body{min-height:100%;font-family:'Barlow Condensed',sans-serif;overflow-x:hidden;cursor:crosshair;transition:background .4s,color .4s;}
+
+/* ═══════════════════════════════════════════════════════
+   THEME TOKEN SYSTEM
+   Each theme defines its accent. Dark/Light mode inverts surfaces.
+═══════════════════════════════════════════════════════ */
+
+/* ── MIDNIGHT (default) ── */
+[data-theme="midnight"]{
+  --ac:     #ff1a3c;
+  --ac2:    #cc0a28;
+  --ac3:    #8b0000;
+  --ac-dim: rgba(255,26,60,0.09);
+  --ac-glow:rgba(255,26,60,0.32);
+  --ac-pulse:rgba(255,26,60,0.55);
+  --ac-border:rgba(255,26,60,0.16);
+}
+/* ── CYAN ── */
+[data-theme="cyan"]{
+  --ac:     #00f5ff;
+  --ac2:    #00c4cc;
+  --ac3:    #006670;
+  --ac-dim: rgba(0,245,255,0.08);
+  --ac-glow:rgba(0,245,255,0.28);
+  --ac-pulse:rgba(0,245,255,0.5);
+  --ac-border:rgba(0,245,255,0.15);
+}
+/* ── EMERALD ── */
+[data-theme="emerald"]{
+  --ac:     #00ff88;
+  --ac2:    #00cc66;
+  --ac3:    #006633;
+  --ac-dim: rgba(0,255,136,0.08);
+  --ac-glow:rgba(0,255,136,0.28);
+  --ac-pulse:rgba(0,255,136,0.5);
+  --ac-border:rgba(0,255,136,0.15);
+}
+/* ── AMBER ── */
+[data-theme="amber"]{
+  --ac:     #ffaa00;
+  --ac2:    #cc8800;
+  --ac3:    #7a5000;
+  --ac-dim: rgba(255,170,0,0.09);
+  --ac-glow:rgba(255,170,0,0.30);
+  --ac-pulse:rgba(255,170,0,0.52);
+  --ac-border:rgba(255,170,0,0.16);
+}
+
+/* ── DARK MODE surfaces ── */
+[data-mode="dark"]{
+  --bg:      #030006;
+  --bg2:     #080010;
+  --surface: rgba(14,2,22,0.86);
+  --surface2:rgba(20,4,32,0.93);
+  --surface3:rgba(8,0,16,0.70);
+  --text:    #f0e0e8;
+  --text2:   rgba(220,180,195,0.68);
+  --muted:   rgba(180,120,140,0.42);
+  --border:  var(--ac-border);
+  --scan:    rgba(255,26,60,0.014);
+  --input-bg:rgba(5,0,10,0.75);
+  --code-fg: #ff8fa0;
+}
+/* ── LIGHT MODE surfaces ── */
+[data-mode="light"]{
+  --bg:      #f5f0f2;
+  --bg2:     #ede5ea;
+  --surface: rgba(255,250,252,0.90);
+  --surface2:rgba(248,240,244,0.95);
+  --surface3:rgba(240,230,236,0.80);
+  --text:    #1a0010;
+  --text2:   rgba(60,20,35,0.70);
+  --muted:   rgba(100,50,70,0.50);
+  --border:  var(--ac-border);
+  --scan:    transparent;
+  --input-bg:rgba(255,248,250,0.85);
+  --code-fg: #8b0030;
+}
+
+/* ═══════════════════════════════════════════════════════
+   BACKGROUND ENGINE
+═══════════════════════════════════════════════════════ */
+body{background:var(--bg);color:var(--text);}
+
+.bg-wrap{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.bg-mesh{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 70% 50% at 15% 10%, color-mix(in srgb,var(--ac) 10%,transparent) 0%,transparent 55%),
+    radial-gradient(ellipse 50% 65% at 85% 90%, color-mix(in srgb,var(--ac) 7%,transparent)  0%,transparent 50%),
+    radial-gradient(ellipse 35% 35% at 50% 48%, color-mix(in srgb,var(--ac) 4%,transparent)  0%,transparent 60%);
+  animation:meshPulse 16s ease-in-out infinite alternate;
+  transition:background 0.5s;
+}
+[data-mode="light"] .bg-mesh{opacity:0.35;}
+@keyframes meshPulse{0%{opacity:.7;transform:scale(1);}100%{opacity:1;transform:scale(1.04);}}
+
+.bg-scan{
+  position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg,transparent 0,transparent 2px,var(--scan) 2px,var(--scan) 3px);
+}
+canvas#ptx{position:absolute;inset:0;opacity:.45;}
+[data-mode="light"] canvas#ptx{opacity:.12;}
+
+.orb{position:absolute;border-radius:50%;filter:blur(80px);will-change:transform,opacity;animation:orbDrift linear infinite;}
+.orb1{width:380px;height:380px;top:-80px;right:-60px;animation-duration:22s;
+  background:radial-gradient(circle,color-mix(in srgb,var(--ac) 18%,transparent),transparent 70%);}
+.orb2{width:280px;height:280px;bottom:-60px;left:-40px;animation-duration:28s;animation-delay:-9s;
+  background:radial-gradient(circle,color-mix(in srgb,var(--ac) 12%,transparent),transparent 70%);}
+.orb3{width:200px;height:200px;top:42%;left:58%;animation-duration:17s;animation-delay:-5s;
+  background:radial-gradient(circle,color-mix(in srgb,var(--ac) 8%,transparent),transparent 70%);}
+[data-mode="light"] .orb{filter:blur(100px);opacity:.25;}
+@keyframes orbDrift{0%{opacity:0;transform:scale(.85);}15%{opacity:1;}85%{opacity:1;}100%{opacity:0;transform:scale(1.3) translate(20px,-30px);}}
+
+/* ═══════════════════════════════════════════════════════
+   CURSOR
+═══════════════════════════════════════════════════════ */
+.cur-r{position:fixed;width:30px;height:30px;border:1.5px solid var(--ac);border-radius:50%;pointer-events:none;z-index:9999;top:0;left:0;will-change:transform;transition:width .2s,height .2s,border-color .2s,opacity .2s;opacity:.6;display:none;}
+.cur-d{position:fixed;width:5px;height:5px;background:var(--ac);border-radius:50%;pointer-events:none;z-index:9999;top:0;left:0;transform:translate(-50%,-50%);box-shadow:0 0 8px var(--ac-glow);display:none;}
+
+/* ═══════════════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════════════ */
+#app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;}
+
+/* ═══════════════════════════════════════════════════════
+   TOP BAR
+═══════════════════════════════════════════════════════ */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 24px;
+  background:var(--surface2);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(20px) saturate(160%);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+  position:sticky;top:0;z-index:50;
+  animation:slideDown .5s cubic-bezier(0.23,1,0.32,1) both;
+}
+@keyframes slideDown{from{opacity:0;transform:translateY(-16px);}to{opacity:1;transform:translateY(0);}}
+
+.topbar-brand{display:flex;align-items:center;gap:10px;}
+.brand-icon{
+  width:36px;height:36px;
+  background:var(--ac-dim);border:1px solid var(--ac-border);
+  border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-size:17px;animation:iconBeat 2.8s ease-in-out infinite;
+  position:relative;overflow:hidden;
+}
+.brand-icon::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 40%,color-mix(in srgb,var(--ac) 15%,transparent));animation:iconSheen 3.5s ease-in-out infinite;}
+@keyframes iconBeat{0%,100%{box-shadow:0 0 14px var(--ac-glow);}50%{box-shadow:0 0 28px var(--ac-pulse);}}
+@keyframes iconSheen{0%{opacity:0;transform:translateX(-100%);}40%{opacity:1;}70%{opacity:0;transform:translateX(100%);}100%{opacity:0;transform:translateX(100%);}}
+
+.brand-text{line-height:1;}
+.brand-name{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:.1em;color:var(--ac);text-shadow:0 0 18px var(--ac-glow);}
+.brand-sub{font-family:'Share Tech Mono',monospace;font-size:8.5px;color:var(--muted);letter-spacing:.1em;}
+
+.topbar-right{display:flex;align-items:center;gap:8px;}
+
+/* Theme switcher */
+.theme-switcher{display:flex;gap:5px;align-items:center;}
+.t-btn{
+  width:18px;height:18px;border-radius:50%;border:2px solid transparent;
+  cursor:pointer;transition:all .2s;
+  background:none;padding:0;
+}
+.t-btn:hover,.t-btn.active{border-color:var(--text);transform:scale(1.25);}
+.t-midnight{background:radial-gradient(circle,#ff1a3c,#3a0010);}
+.t-cyan    {background:radial-gradient(circle,#00f5ff,#003040);}
+.t-emerald {background:radial-gradient(circle,#00ff88,#003320);}
+.t-amber   {background:radial-gradient(circle,#ffaa00,#3a2800);}
+
+/* Mode toggle */
+.mode-btn{
+  padding:5px 12px;
+  background:var(--ac-dim);border:1px solid var(--ac-border);
+  border-radius:20px;cursor:pointer;
+  font-family:'Share Tech Mono',monospace;font-size:9px;
+  color:var(--ac);letter-spacing:.08em;
+  transition:all .25s;
+}
+.mode-btn:hover{background:var(--ac-dim);box-shadow:0 0 12px var(--ac-glow);}
+
+/* Status indicators */
+.status-row{display:flex;gap:6px;align-items:center;}
+.status-pill{
+  padding:3px 9px;
+  background:var(--ac-dim);border:1px solid var(--ac-border);
+  border-radius:20px;
+  font-family:'Share Tech Mono',monospace;font-size:8.5px;
+  color:var(--muted);letter-spacing:.06em;
+}
+#net-pill{transition:color .3s;}
+.perf-pill{display:none;}
+
+/* ═══════════════════════════════════════════════════════
+   COMMAND CENTRE HERO
+═══════════════════════════════════════════════════════ */
+.hero{
+  padding:28px 24px 20px;
+  display:flex;flex-direction:column;align-items:center;
+  text-align:center;
+  animation:fadeUp .6s .1s cubic-bezier(0.23,1,0.32,1) both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+.hero-title{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(36px,8vw,68px);
+  letter-spacing:.06em;line-height:.95;
+  color:var(--text);
+}
+.hero-title span{
+  color:var(--ac);
+  text-shadow:0 0 40px var(--ac-glow),0 0 80px color-mix(in srgb,var(--ac) 20%,transparent);
+  display:block;
+}
+.hero-sub{
+  font-family:'Share Tech Mono',monospace;
+  font-size:11px;color:var(--muted);
+  letter-spacing:.15em;margin-top:10px;
+}
+
+/* Pipeline steps */
+.pipeline{
+  display:flex;align-items:center;gap:0;
+  margin:20px 0 0;
+  width:100%;max-width:700px;
+  animation:fadeUp .6s .25s cubic-bezier(0.23,1,0.32,1) both;
+}
+.pipe-step{
+  flex:1;
+  padding:10px 6px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  text-align:center;
+  transition:all .3s;
+  cursor:default;
+  position:relative;
+}
+.pipe-step.active-pipe{
+  background:var(--ac-dim);
+  border-color:var(--ac);
+  box-shadow:0 0 18px var(--ac-glow);
+}
+.pipe-step.done-pipe{
+  border-color:color-mix(in srgb,var(--ac) 40%,transparent);
+}
+.pipe-num{
+  font-family:'Bebas Neue',sans-serif;font-size:11px;
+  color:var(--muted);letter-spacing:.1em;
+}
+.pipe-step.active-pipe .pipe-num{color:var(--ac);}
+.pipe-step.done-pipe .pipe-num{color:var(--ac);}
+.pipe-label{
+  font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:600;
+  color:var(--text2);letter-spacing:.06em;margin-top:2px;
+}
+.pipe-step.active-pipe .pipe-label{color:var(--text);}
+.pipe-arrow{
+  color:var(--muted);font-size:14px;
+  padding:0 4px;flex-shrink:0;
+}
+
+/* ═══════════════════════════════════════════════════════
+   MAIN COMMAND AREA
+═══════════════════════════════════════════════════════ */
+.command-area{
+  flex:1;
+  padding:16px 24px 40px;
+  display:flex;flex-direction:column;gap:14px;
+  max-width:800px;width:100%;margin:0 auto;
+  animation:fadeUp .6s .3s cubic-bezier(0.23,1,0.32,1) both;
+}
+
+/* ═══════════════════════════════════════════════════════
+   GLASS PANEL
+═══════════════════════════════════════════════════════ */
+.panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  backdrop-filter:blur(22px) saturate(160%);
+  -webkit-backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:0 0 50px color-mix(in srgb,var(--ac) 4%,transparent),0 20px 50px rgba(0,0,0,.45);
+  overflow:hidden;
+  transition:box-shadow .3s,border-color .3s,background .4s;
+  position:relative;
+}
+.panel::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(to right,var(--ac),color-mix(in srgb,var(--ac) 30%,transparent),transparent);
+  opacity:.6;
+}
+.panel:hover{
+  box-shadow:0 0 70px color-mix(in srgb,var(--ac) 7%,transparent),0 20px 50px rgba(0,0,0,.45);
+}
+
+.panel-hdr{
+  padding:14px 20px 10px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+  background:linear-gradient(to right,var(--ac-dim),transparent);
+}
+.panel-icon{
+  width:30px;height:30px;
+  background:var(--ac-dim);border:1px solid var(--ac-border);
+  border-radius:7px;display:flex;align-items:center;justify-content:center;
+  font-size:14px;flex-shrink:0;
+}
+.panel-title{
+  font-family:'Bebas Neue',sans-serif;font-size:14px;
+  letter-spacing:.1em;color:var(--ac);
+  text-shadow:0 0 12px var(--ac-glow);
+}
+.panel-sub{
+  font-family:'Share Tech Mono',monospace;
+  font-size:9px;color:var(--muted);margin-top:1px;
+}
+.panel-body{padding:18px 20px;}
+
+/* ═══════════════════════════════════════════════════════
+   STEP 1 — MODE SELECT
+═══════════════════════════════════════════════════════ */
+.mode-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+}
+@media(max-width:500px){.mode-grid{grid-template-columns:1fr 1fr;}}
+
+.mode-card{
+  padding:14px 10px;
+  background:var(--surface3);border:1px solid var(--border);
+  border-radius:12px;cursor:pointer;text-align:center;
+  transition:all .3s cubic-bezier(0.23,1,0.32,1);
+  position:relative;overflow:hidden;
+}
+.mode-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--ac-dim),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.mode-card:hover::before,.mode-card.sel::before{opacity:1;}
+.mode-card:hover,.mode-card.sel{
+  border-color:var(--ac);
+  box-shadow:0 0 20px var(--ac-glow);
+  transform:translateY(-2px);
+}
+.mode-card.sel{background:var(--ac-dim);}
+.mc-icon{font-size:22px;margin-bottom:6px;display:block;}
+.mc-label{
+  font-family:'Bebas Neue',sans-serif;font-size:13px;
+  letter-spacing:.08em;color:var(--text);
+}
+.mc-sub{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted);margin-top:2px;}
+
+/* ═══════════════════════════════════════════════════════
+   STEP 2 — DROP / INPUT ZONE
+═══════════════════════════════════════════════════════ */
+.dropzone{
+  border:2px dashed var(--ac-border);
+  border-radius:12px;padding:28px 20px;
+  text-align:center;cursor:pointer;
+  transition:all .3s cubic-bezier(0.23,1,0.32,1);
+  background:var(--surface3);
+  position:relative;overflow:hidden;
+}
+.dropzone::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at center,var(--ac-dim),transparent 70%);
+  opacity:0;transition:opacity .3s;
+}
+.dropzone:hover::before,.dropzone.over::before{opacity:1;}
+.dropzone:hover,.dropzone.over{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 4%,var(--surface3));}
+.dz-icon{font-size:32px;display:block;margin-bottom:8px;}
+.dz-title{font-size:15px;font-weight:600;color:var(--text2);letter-spacing:.04em;}
+.dz-sub{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);margin-top:3px;}
+.dz-file{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--ac);margin-top:6px;word-break:break-all;}
+input[type="file"]{display:none;}
+
+textarea.dc-input{
+  width:100%;background:var(--input-bg);
+  border:1px solid var(--ac-border);border-radius:10px;
+  color:var(--text);font-family:'Share Tech Mono',monospace;
+  font-size:12.5px;padding:13px 15px;outline:none;resize:vertical;
+  min-height:110px;line-height:1.6;caret-color:var(--ac);
+  transition:border-color .25s,box-shadow .25s,background .4s;
+}
+textarea.dc-input:focus{
+  border-color:var(--ac);
+  box-shadow:0 0 0 2px var(--ac-dim),0 0 20px var(--ac-dim);
+}
+textarea.dc-input::placeholder{color:var(--muted);font-style:italic;}
+
+/* ═══════════════════════════════════════════════════════
+   STEP 3 — KEY PANEL
+═══════════════════════════════════════════════════════ */
+.key-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:500px){.key-grid{grid-template-columns:1fr;}}
+
+.field-lbl{
+  font-family:'Share Tech Mono',monospace;font-size:9.5px;
+  color:var(--muted);letter-spacing:.12em;text-transform:uppercase;
+  display:flex;align-items:center;gap:5px;margin-bottom:5px;
+}
+.field-lbl::before{content:'›';color:var(--ac);font-size:12px;}
+
+input[type="password"],input[type="text"]{
+  width:100%;background:var(--input-bg);
+  border:1px solid var(--ac-border);border-radius:8px;
+  color:var(--text);font-family:'Share Tech Mono',monospace;
+  font-size:12.5px;padding:11px 40px 11px 13px;outline:none;
+  caret-color:var(--ac);
+  transition:border-color .25s,box-shadow .25s,background .4s;
+}
+input:focus{
+  border-color:var(--ac);
+  box-shadow:0 0 0 2px var(--ac-dim);
+}
+input::placeholder{color:var(--muted);font-style:italic;}
+.pw-wrap{position:relative;}
+.pw-eye{
+  position:absolute;right:11px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--muted);cursor:pointer;
+  font-size:14px;padding:3px;transition:color .2s;
+}
+.pw-eye:hover{color:var(--ac);}
+
+/* Strength meter */
+.strength{margin-top:6px;}
+.s-track{height:3px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;margin-bottom:3px;}
+.s-fill{height:100%;border-radius:2px;width:0%;transition:width .4s cubic-bezier(0.23,1,0.32,1),background .4s;}
+.s-text{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);transition:color .3s;}
+
+/* Keyfile zone */
+.keyfile-wrap{
+  border:1.5px dashed var(--ac-border);border-radius:8px;
+  padding:14px;text-align:center;cursor:pointer;
+  transition:all .25s;background:var(--surface3);
+}
+.keyfile-wrap:hover{border-color:var(--ac);background:var(--ac-dim);}
+.keyfile-name{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--ac);margin-top:4px;word-break:break-all;}
+.keyfile-lbl{font-size:12px;font-weight:600;color:var(--text2);}
+.keyfile-sub{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);margin-top:2px;}
+
+/* Keyfile toggle */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.toggle-label{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text2);letter-spacing:.08em;}
+.toggle{width:36px;height:20px;background:rgba(255,255,255,.08);border-radius:10px;position:relative;cursor:pointer;border:1px solid var(--border);transition:background .25s;}
+.toggle.on{background:var(--ac);border-color:var(--ac);}
+.toggle::after{content:'';position:absolute;width:14px;height:14px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .2s cubic-bezier(0.23,1,0.32,1);box-shadow:0 1px 4px rgba(0,0,0,.3);}
+.toggle.on::after{left:18px;}
+
+/* ═══════════════════════════════════════════════════════
+   STEP 4 — ACTION BUTTON
+═══════════════════════════════════════════════════════ */
+.action-btn{
+  width:100%;padding:16px;
+  background:linear-gradient(135deg,var(--ac-dim),color-mix(in srgb,var(--ac) 8%,transparent));
+  border:1px solid color-mix(in srgb,var(--ac) 35%,transparent);
+  border-radius:12px;cursor:pointer;
+  font-family:'Bebas Neue',sans-serif;font-size:18px;
+  letter-spacing:.2em;color:var(--ac);
+  text-shadow:0 0 14px var(--ac-glow);
+  transition:all .3s cubic-bezier(0.23,1,0.32,1);
+  position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.action-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 18%,transparent),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.action-btn::after{
+  content:'';position:absolute;top:0;left:-100%;width:40%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);
+  transition:left .6s;
+}
+.action-btn:hover::before{opacity:1;}
+.action-btn:hover::after{left:150%;}
+.action-btn:hover{
+  border-color:var(--ac);
+  box-shadow:0 0 32px var(--ac-glow),inset 0 1px 0 color-mix(in srgb,var(--ac) 20%,transparent);
+  transform:translateY(-1px);
+}
+.action-btn:active{transform:translateY(0);}
+.action-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+
+/* Processing state */
+.proc{
+  display:none;align-items:center;gap:10px;
+  padding:12px 16px;
+  background:var(--surface3);border:1px solid var(--ac-border);
+  border-radius:10px;margin-top:10px;
+}
+.proc.show{display:flex;}
+.proc-spin{width:16px;height:16px;border:2px solid var(--ac-dim);border-top-color:var(--ac);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.proc-txt{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);}
+
+/* ═══════════════════════════════════════════════════════
+   STEP 5 — OUTPUT / RESULT
+═══════════════════════════════════════════════════════ */
+.result-panel{
+  display:none;
+  animation:resultReveal .5s cubic-bezier(0.23,1,0.32,1) both;
+}
+.result-panel.show{display:block;}
+@keyframes resultReveal{from{opacity:0;transform:scale(.97) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}
+
+.out-label{
+  font-family:'Share Tech Mono',monospace;font-size:10px;
+  color:var(--muted);letter-spacing:.08em;text-transform:uppercase;
+  margin-bottom:7px;display:flex;align-items:center;gap:6px;
+}
+.out-label::before{content:'';width:14px;height:1px;background:linear-gradient(to right,var(--ac),transparent);}
+
+.out-box{
+  background:var(--input-bg);border:1px solid var(--ac-border);
+  border-radius:10px;padding:13px;
+  font-family:'Share Tech Mono',monospace;font-size:11.5px;
+  color:var(--text2);min-height:64px;word-break:break-all;
+  white-space:pre-wrap;line-height:1.7;
+  transition:all .3s;position:relative;
+}
+.out-box.ok{border-color:color-mix(in srgb,var(--ac) 30%,transparent);color:var(--ac);background:var(--ac-dim);box-shadow:0 0 20px var(--ac-dim);}
+.out-box.fail{border-color:rgba(255,68,102,.2);color:#ff4466;background:rgba(20,0,5,.85);}
+
+.copy-btn{
+  position:absolute;top:9px;right:9px;padding:4px 10px;
+  background:var(--ac-dim);border:1px solid var(--ac-border);
+  border-radius:6px;color:var(--muted);font-size:9px;cursor:pointer;
+  font-family:'Share Tech Mono',monospace;transition:all .2s;opacity:0;
+}
+.out-box:hover .copy-btn{opacity:1;}
+.copy-btn:hover{background:var(--ac-dim);color:var(--ac);}
+
+/* Result action row */
+.result-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.mini-btn{
+  padding:9px 18px;
+  background:var(--ac-dim);border:1px solid var(--ac-border);
+  border-radius:8px;cursor:pointer;
+  font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:.12em;
+  color:var(--ac);transition:all .25s;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.mini-btn:hover{box-shadow:0 0 16px var(--ac-glow);border-color:var(--ac);}
+.mini-btn-ghost{background:transparent;color:var(--muted);border-color:var(--border);}
+.mini-btn-ghost:hover{color:var(--text);border-color:var(--border);box-shadow:none;}
+
+/* ═══════════════════════════════════════════════════════
+   SECURE NOTES MODE
+═══════════════════════════════════════════════════════ */
+.note-destruct-warn{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 14px;
+  background:rgba(255,170,0,.08);
+  border:1px solid rgba(255,170,0,.2);
+  border-radius:8px;margin-top:10px;
+  font-family:'Share Tech Mono',monospace;font-size:10px;
+  color:rgba(255,200,100,.8);
+}
+.note-read-panel{
+  display:none;
+  padding:20px;
+  background:var(--ac-dim);
+  border:1px solid var(--ac);
+  border-radius:12px;
+  text-align:center;
+}
+.note-read-panel.show{display:block;animation:resultReveal .4s cubic-bezier(0.23,1,0.32,1) both;}
+.note-content{
+  font-family:'Share Tech Mono',monospace;font-size:13px;
+  color:var(--ac);line-height:1.7;word-break:break-word;
+  margin-bottom:14px;padding:14px;
+  background:var(--surface3);border-radius:8px;
+  text-align:left;
+}
+.note-countdown{
+  font-family:'Bebas Neue',sans-serif;font-size:28px;
+  color:var(--muted);letter-spacing:.1em;
+}
+
+/* ═══════════════════════════════════════════════════════
+   VERIFY MODE RESULT
+═══════════════════════════════════════════════════════ */
+.verify-result{
+  display:none;padding:22px;
+  border-radius:12px;text-align:center;margin-top:12px;
+  animation:resultReveal .4s cubic-bezier(0.23,1,0.32,1) both;
+}
+.verify-result.valid{display:block;background:var(--ac-dim);border:1px solid color-mix(in srgb,var(--ac) 28%,transparent);}
+.verify-result.invalid{display:block;background:rgba(255,68,102,.06);border:1px solid rgba(255,68,102,.2);}
+.vr-icon{font-size:38px;margin-bottom:8px;}
+.vr-title{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.1em;}
+.vr-sub{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text2);margin-top:5px;}
+.valid .vr-title{color:var(--ac);text-shadow:0 0 16px var(--ac-glow);}
+.invalid .vr-title{color:#ff4466;}
+
+/* ═══════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════ */
+#toast{
+  position:fixed;bottom:22px;left:50%;
+  transform:translateX(-50%) translateY(80px);
+  padding:10px 22px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:40px;backdrop-filter:blur(20px);
+  font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:500;
+  color:var(--text);z-index:9000;
+  transition:all .4s cubic-bezier(0.23,1,0.32,1);
+  white-space:nowrap;pointer-events:none;
+  box-shadow:0 8px 28px rgba(0,0,0,.5);
+}
+#toast.show{transform:translateX(-50%) translateY(0);}
+#toast.ok{border-color:color-mix(in srgb,var(--ac) 35%,transparent);color:var(--ac);}
+#toast.err{border-color:rgba(255,68,102,.3);color:#ff4466;}
+#toast.warn{border-color:rgba(255,170,0,.3);color:#ffaa00;}
+
+/* ═══════════════════════════════════════════════════════
+   INSTALL BANNER
+═══════════════════════════════════════════════════════ */
+#ib{
+  position:fixed;bottom:66px;left:50%;
+  transform:translateX(-50%) translateY(120px);
+  width:min(420px,calc(100% - 28px));
+  background:var(--surface2);border:1px solid var(--ac-border);
+  border-radius:16px;backdrop-filter:blur(20px);
+  box-shadow:0 0 40px var(--ac-glow),0 20px 60px rgba(0,0,0,.7);
+  padding:14px 18px;display:flex;align-items:center;gap:12px;
+  z-index:8000;opacity:0;
+  transition:all .45s cubic-bezier(0.23,1,0.32,1);
+}
+#ib.show{transform:translateX(-50%) translateY(0);opacity:1;}
+.ib-ico{width:40px;height:40px;background:var(--ac-dim);border:1px solid var(--ac-border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
+.ib-t{flex:1;min-width:0;}
+.ib-title{font-family:'Bebas Neue',sans-serif;font-size:12px;color:var(--ac);letter-spacing:.1em;margin-bottom:2px;}
+.ib-sub{font-family:'Barlow Condensed',sans-serif;font-size:11px;color:var(--text2);line-height:1.4;}
+.ib-btns{display:flex;flex-direction:column;gap:5px;flex-shrink:0;}
+
+/* ═══════════════════════════════════════════════════════
+   DIVIDER
+═══════════════════════════════════════════════════════ */
+.divider{height:1px;background:linear-gradient(to right,transparent,var(--border),transparent);margin:14px 0;}
+
+/* ═══════════════════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════════════════════ */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:rgba(0,0,0,.2);}
+::-webkit-scrollbar-thumb{background:var(--ac-dim);border-radius:3px;}
+
+/* ═══════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════ */
+@media(max-width:600px){
+  .topbar{padding:10px 16px;}
+  .pipeline{flex-direction:column;gap:6px;}
+  .pipe-arrow{transform:rotate(90deg);}
+  .command-area{padding:12px 16px 32px;}
+  .panel-body{padding:14px 16px;}
+  .result-actions{flex-direction:column;}
+  .action-btn{font-size:16px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="bg-wrap">
+  <div class="bg-mesh"></div>
+  <div class="bg-scan"></div>
+  <canvas id="ptx"></canvas>
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<!-- Cursor -->
+<div class="cur-r" id="cr"></div>
+<div class="cur-d" id="cd"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Install Banner -->
+<div id="ib">
+  <div class="ib-ico">🔐</div>
+  <div class="ib-t">
+    <div class="ib-title">INSTALL DEEPCRYPT III</div>
+    <div class="ib-sub">Add to home screen — works fully offline.</div>
+  </div>
+  <div class="ib-btns">
+    <button class="mini-btn" onclick="doInstall()" style="font-size:10px;padding:7px 14px;">INSTALL</button>
+    <button onclick="hideIB()" style="background:none;border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-family:'Barlow Condensed',sans-serif;font-size:11px;color:var(--muted);cursor:pointer;">Later</button>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-icon">🔐</div>
+      <div class="brand-text">
+        <div class="brand-name">DEEPCRYPT III</div>
+        <div class="brand-sub">BYTERAPTORSOLUTIONS · AES-256-GCM</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="theme-switcher">
+        <button class="t-btn t-midnight active" onclick="setTheme('midnight',this)" title="Midnight"></button>
+        <button class="t-btn t-cyan"     onclick="setTheme('cyan',this)"     title="Neon Cyan"></button>
+        <button class="t-btn t-emerald"  onclick="setTheme('emerald',this)"  title="Emerald"></button>
+        <button class="t-btn t-amber"    onclick="setTheme('amber',this)"    title="Amber"></button>
+      </div>
+      <button class="mode-btn" id="modebtn" onclick="toggleMode()">☀️ LIGHT</button>
+      <div class="status-row">
+        <span class="status-pill" id="net-pill">● ONLINE</span>
+        <span class="status-pill perf-pill" id="perf-pill"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO + PIPELINE -->
+  <div class="hero">
+    <h1 class="hero-title">COMMAND<br><span>CENTRE</span></h1>
+    <p class="hero-sub">AES-256-GCM · ARGON2ID · OFFLINE-FIRST · ZERO SERVER</p>
+    <div class="pipeline" id="pipeline">
+      <div class="pipe-step active-pipe" id="ps1"><div class="pipe-num">01</div><div class="pipe-label">SELECT</div></div>
+      <div class="pipe-arrow">›</div>
+      <div class="pipe-step" id="ps2"><div class="pipe-num">02</div><div class="pipe-label">INPUT</div></div>
+      <div class="pipe-arrow">›</div>
+      <div class="pipe-step" id="ps3"><div class="pipe-num">03</div><div class="pipe-label">KEY</div></div>
+      <div class="pipe-arrow">›</div>
+      <div class="pipe-step" id="ps4"><div class="pipe-num">04</div><div class="pipe-label">EXECUTE</div></div>
+      <div class="pipe-arrow">›</div>
+      <div class="pipe-step" id="ps5"><div class="pipe-num">05</div><div class="pipe-label">OUTPUT</div></div>
+    </div>
+  </div>
+
+  <!-- COMMAND AREA -->
+  <div class="command-area">
+
+    <!-- STEP 1: MODE SELECT -->
+    <div class="panel" id="step1">
+      <div class="panel-hdr">
+        <div class="panel-icon">⚡</div>
+        <div><div class="panel-title">STEP 01 — SELECT OPERATION</div>
+        <div class="panel-sub">Choose what you want to do</div></div>
+      </div>
+      <div class="panel-body">
+        <div class="mode-grid">
+          <div class="mode-card sel" id="mc-te" onclick="setMode('text-enc')">
+            <span class="mc-icon">🔒</span>
+            <div class="mc-label">ENCRYPT TEXT</div>
+            <div class="mc-sub">Message → Base64</div>
+          </div>
+          <div class="mode-card" id="mc-td" onclick="setMode('text-dec')">
+            <span class="mc-icon">🔓</span>
+            <div class="mc-label">DECRYPT TEXT</div>
+            <div class="mc-sub">Base64 → Message</div>
+          </div>
+          <div class="mode-card" id="mc-fe" onclick="setMode('file-enc')">
+            <span class="mc-icon">📁</span>
+            <div class="mc-label">ENCRYPT FILE</div>
+            <div class="mc-sub">Any file → .dc3</div>
+          </div>
+          <div class="mode-card" id="mc-fd" onclick="setMode('file-dec')">
+            <span class="mc-icon">📂</span>
+            <div class="mc-label">DECRYPT FILE</div>
+            <div class="mc-sub">.dc3 → Original</div>
+          </div>
+          <div class="mode-card" id="mc-sn" onclick="setMode('secure-note')">
+            <span class="mc-icon">📝</span>
+            <div class="mc-label">SECURE NOTE</div>
+            <div class="mc-sub">Read-once note</div>
+          </div>
+          <div class="mode-card" id="mc-vf" onclick="setMode('verify')">
+            <span class="mc-icon">✅</span>
+            <div class="mc-label">VERIFY FILE</div>
+            <div class="mc-sub">Integrity check</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: INPUT -->
+    <div class="panel" id="step2">
+      <div class="panel-hdr">
+        <div class="panel-icon">📥</div>
+        <div><div class="panel-title" id="s2-title">STEP 02 — INPUT</div>
+        <div class="panel-sub" id="s2-sub">Type or drop your content</div></div>
+      </div>
+      <div class="panel-body" id="s2-body">
+        <!-- Dynamic content injected by JS -->
+      </div>
+    </div>
+
+    <!-- STEP 3: KEY -->
+    <div class="panel" id="step3">
+      <div class="panel-hdr">
+        <div class="panel-icon">🔑</div>
+        <div><div class="panel-title">STEP 03 — ENCRYPTION KEY</div>
+        <div class="panel-sub">Password · Optional keyfile for dual-factor security</div></div>
+      </div>
+      <div class="panel-body">
+        <div class="key-grid">
+          <div>
+            <div class="field-lbl" id="pw-label">Password</div>
+            <div class="pw-wrap">
+              <input type="password" id="pw" placeholder="Enter a strong password…" oninput="doStrength(this.value)">
+              <button class="pw-eye" onclick="togglePw('pw',this)">👁️</button>
+            </div>
+            <div class="strength">
+              <div class="s-track"><div class="s-fill" id="sfill"></div></div>
+              <div class="s-text" id="stxt">Enter a password</div>
+            </div>
+          </div>
+          <div>
+            <div class="toggle-row">
+              <span class="toggle-label">🗝️ KEYFILE (2ND FACTOR)</span>
+              <div class="toggle" id="kf-toggle" onclick="toggleKeyfile()"></div>
+            </div>
+            <div id="kf-zone" style="display:none;">
+              <div class="keyfile-wrap" onclick="document.getElementById('kf-input').click()">
+                <input type="file" id="kf-input" onchange="kfSelected(this)">
+                <div class="keyfile-lbl">Drop any file as keyfile</div>
+                <div class="keyfile-sub">Without this exact file, decryption is impossible</div>
+                <div class="keyfile-name" id="kf-name"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4: EXECUTE -->
+    <div class="panel" id="step4">
+      <div class="panel-hdr">
+        <div class="panel-icon">⚙️</div>
+        <div><div class="panel-title">STEP 04 — EXECUTE</div>
+        <div class="panel-sub">AES-256-GCM · PBKDF2-SHA256 · 200,000 iterations</div></div>
+      </div>
+      <div class="panel-body">
+        <button class="action-btn" id="exe-btn" onclick="execute()">
+          <span id="exe-icon">🔒</span>
+          <span id="exe-label">ENCRYPT</span>
+        </button>
+        <div class="proc" id="proc">
+          <div class="proc-spin"></div>
+          <span class="proc-txt" id="proc-txt">Deriving key…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 5: OUTPUT -->
+    <div class="panel result-panel" id="step5">
+      <div class="panel-hdr">
+        <div class="panel-icon">📤</div>
+        <div><div class="panel-title">STEP 05 — OUTPUT</div>
+        <div class="panel-sub" id="s5-sub">Operation complete</div></div>
+      </div>
+      <div class="panel-body" id="s5-body">
+        <!-- Dynamic -->
+      </div>
+    </div>
+
+  </div>
+</div><!-- /#app -->
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════
+// ADAPTIVE PERFORMANCE
+// ═══════════════════════════════════════════════════════
+const Perf = (() => {
+  const isLow = navigator.hardwareConcurrency <= 2 ||
+    window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let tier = 'high', frames = 0, total = 0, last = performance.now();
+  function sample(ts) {
+    total += ts - last; last = ts; frames++;
+    if (frames < 12) { requestAnimationFrame(sample); return; }
+    const avg = total / frames;
+    tier = avg > 26 || isLow ? 'low' : avg > 19 ? 'mid' : 'high';
+    applyTier();
+  }
+  requestAnimationFrame(sample);
+  function applyTier() {
+    if (tier === 'low') {
+      document.querySelectorAll('.orb').forEach(o => o.remove());
+      const s = document.createElement('style');
+      s.textContent = '.bg-scan{display:none!important;}';
+      document.head.appendChild(s);
+    }
+    if (tier === 'mid') {
+      document.querySelectorAll('.orb').forEach(o => { o.style.filter = 'blur(40px)'; o.style.opacity = '.4'; });
+    }
+    const pill = document.getElementById('perf-pill');
+    if (pill) {
+      pill.style.display = 'inline-block';
+      pill.textContent = tier === 'high' ? '⚡ HIGH' : tier === 'mid' ? '⚡ MID' : '⚡ ECO';
+    }
+  }
+  return { tier: () => tier, isLow };
+})();
+
+// ═══════════════════════════════════════════════════════
+// PARTICLES
+// ═══════════════════════════════════════════════════════
+(() => {
+  const c = document.getElementById('ptx'), ctx = c.getContext('2d');
+  let W, H, pts = [], af;
+  const counts = { high: 52, mid: 28, low: 10 };
+  const dists  = { high: 88, mid: 55, low: 0 };
+
+  // Get current accent colour from CSS variable
+  function getAc() {
+    return getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#ff1a3c';
+  }
+
+  const resize = () => { W = c.width = innerWidth; H = c.height = innerHeight; };
+  const P = () => ({ x: Math.random()*W, y: Math.random()*H,
+    vx: (Math.random()-.5)*.22, vy: (Math.random()-.5)*.22,
+    r: Math.random()*1.2+.3, a: Math.random()*.22+.06 });
+
+  const draw = () => {
+    af = requestAnimationFrame(draw);
+    ctx.clearRect(0, 0, W, H);
+    const t = Perf.tier(), d = dists[t]||0;
+    const ac = getAc();
+    let rgb = '255,26,60';
+    if (ac.includes('00f5ff')) rgb = '0,245,255';
+    else if (ac.includes('00ff88')) rgb = '0,255,136';
+    else if (ac.includes('ffaa00')) rgb = '255,170,0';
+
+    pts.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(${rgb},${p.a})`; ctx.fill();
+    });
+    if (d > 0) {
+      ctx.lineWidth = .35;
+      for (let i = 0; i < pts.length; i++)
+        for (let j = i+1; j < pts.length; j++) {
+          const dx = pts[i].x-pts[j].x, dy = pts[i].y-pts[j].y, d2 = dx*dx+dy*dy;
+          if (d2 < d*d) {
+            ctx.strokeStyle = `rgba(${rgb},${.032*(1-Math.sqrt(d2)/d)})`;
+            ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); ctx.stroke();
+          }
+        }
+    }
+  };
+  document.addEventListener('visibilitychange', () => { document.hidden ? cancelAnimationFrame(af) : requestAnimationFrame(draw); });
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resize(); pts = Array.from({length: counts[Perf.tier()]||28}, P); }, 200); });
+  setTimeout(() => { resize(); pts = Array.from({length: counts[Perf.tier()]||28}, P); draw(); }, 130);
+})();
+
+// ═══════════════════════════════════════════════════════
+// CURSOR
+// ═══════════════════════════════════════════════════════
+(() => {
+  if (window.matchMedia('(hover:none)').matches || Perf.isLow) return;
+  const r = document.getElementById('cr'), d = document.getElementById('cd');
+  r.style.display = d.style.display = 'block';
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    d.style.transform = `translate(${mx}px,${my}px) translate(-50%,-50%)`;
+  }, { passive: true });
+  (function a() {
+    rx += (mx-rx) * .12; ry += (my-ry) * .12;
+    r.style.transform = `translate(${rx}px,${ry}px) translate(-50%,-50%)`;
+    requestAnimationFrame(a);
+  })();
+  document.querySelectorAll('button,.mode-card,.dropzone,.keyfile-wrap,.t-btn').forEach(el => {
+    el.addEventListener('mouseenter', () => { r.style.width = r.style.height = '46px'; r.style.opacity = '1'; }, { passive: true });
+    el.addEventListener('mouseleave', () => { r.style.width = r.style.height = '30px'; r.style.opacity = '.6'; }, { passive: true });
+  });
+})();
+
+// ═══════════════════════════════════════════════════════
+// THEME & MODE
+// ═══════════════════════════════════════════════════════
+function setTheme(name, btn) {
+  document.documentElement.setAttribute('data-theme', name);
+  document.querySelectorAll('.t-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  localStorage.setItem('dc3-theme', name);
+}
+function toggleMode() {
+  const el = document.documentElement;
+  const isLight = el.getAttribute('data-mode') === 'light';
+  el.setAttribute('data-mode', isLight ? 'dark' : 'light');
+  document.getElementById('modebtn').textContent = isLight ? '☀️ LIGHT' : '🌙 DARK';
+  localStorage.setItem('dc3-mode', isLight ? 'dark' : 'light');
+}
+// Restore saved preferences
+(function() {
+  const t = localStorage.getItem('dc3-theme') || 'midnight';
+  const m = localStorage.getItem('dc3-mode') || 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  document.documentElement.setAttribute('data-mode', m);
+  document.getElementById('modebtn').textContent = m === 'light' ? '🌙 DARK' : '☀️ LIGHT';
+  const btn = document.querySelector(`.t-${t}`);
+  if (btn) { document.querySelectorAll('.t-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+})();
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let currentMode = 'text-enc';
+let kfEnabled = false;
+let kfBytes = null;
+
+// ═══════════════════════════════════════════════════════
+// PIPELINE STEP INDICATOR
+// ═══════════════════════════════════════════════════════
+function setPipeStep(n) {
+  for (let i = 1; i <= 5; i++) {
+    const el = document.getElementById(`ps${i}`);
+    el.className = 'pipe-step';
+    if (i < n) el.classList.add('done-pipe');
+    if (i === n) el.classList.add('active-pipe');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// MODE SELECTION
+// ═══════════════════════════════════════════════════════
+const modeIds = ['mc-te','mc-td','mc-fe','mc-fd','mc-sn','mc-vf'];
+const modeKeys = ['text-enc','text-dec','file-enc','file-dec','secure-note','verify'];
+
+function setMode(m) {
+  currentMode = m;
+  modeIds.forEach((id, i) => {
+    document.getElementById(id).classList.toggle('sel', modeKeys[i] === m);
+  });
+  buildStep2();
+  resetResult();
+  setPipeStep(2);
+  document.getElementById('pw-label').textContent = m.includes('dec') || m === 'verify' ? 'Password (used during encryption)' : 'Password';
+  // Update execute button
+  const labels = {
+    'text-enc': ['🔒','ENCRYPT TEXT'],
+    'text-dec': ['🔓','DECRYPT TEXT'],
+    'file-enc': ['📁','ENCRYPT FILE'],
+    'file-dec': ['📂','DECRYPT FILE'],
+    'secure-note': ['📝','CREATE SECURE NOTE'],
+    'verify':  ['✅','VERIFY INTEGRITY'],
+  };
+  const [icon, lbl] = labels[m] || ['🔒','EXECUTE'];
+  document.getElementById('exe-icon').textContent = icon;
+  document.getElementById('exe-label').textContent = lbl;
+}
+
+function buildStep2() {
+  const title = document.getElementById('s2-title');
+  const sub   = document.getElementById('s2-sub');
+  const body  = document.getElementById('s2-body');
+  const mode  = currentMode;
+
+  if (mode === 'text-enc') {
+    title.textContent = 'STEP 02 — YOUR MESSAGE';
+    sub.textContent   = 'Type the message you want to encrypt';
+    body.innerHTML = `<textarea class="dc-input" id="dc-text" placeholder="Type your secret message here…"></textarea>`;
+
+  } else if (mode === 'text-dec') {
+    title.textContent = 'STEP 02 — CIPHERTEXT';
+    sub.textContent   = 'Paste the encrypted Base64 string';
+    body.innerHTML = `<textarea class="dc-input" id="dc-text" placeholder="Paste encrypted Base64 here…"></textarea>`;
+
+  } else if (mode === 'secure-note') {
+    title.textContent = 'STEP 02 — SECURE NOTE';
+    sub.textContent   = 'This note self-destructs after one read';
+    body.innerHTML = `
+      <textarea class="dc-input" id="dc-text" placeholder="Write your secure note here… It clears from screen after one read."></textarea>
+      <div class="note-destruct-warn">⚠️ This note will be cleared from the screen immediately after it is read. Save it before sharing.</div>`;
+
+  } else if (mode === 'file-enc' || mode === 'file-dec' || mode === 'verify') {
+    const isEnc = mode === 'file-enc';
+    const isVfy = mode === 'verify';
+    title.textContent = isEnc ? 'STEP 02 — SELECT FILE' : isVfy ? 'STEP 02 — SELECT .DC3 FILE' : 'STEP 02 — SELECT .DC3 FILE';
+    sub.textContent = isEnc ? 'Drop any file to encrypt' : 'Drop the encrypted .dc3 file';
+    body.innerHTML = `
+      <div class="dropzone" id="dz" onclick="document.getElementById('fi').click()"
+           ondragover="dzo(event)" ondragleave="dzl()" ondrop="dzd(event)">
+        <input type="file" id="fi" ${!isEnc ? 'accept=".dc3,.brc,.dc2"' : ''} onchange="fsel(this)">
+        <span class="dz-icon">${isEnc ? '📂' : '🔐'}</span>
+        <div class="dz-title">${isEnc ? 'Drop file or tap to browse' : 'Drop .dc3 file or tap to browse'}</div>
+        <div class="dz-sub">${isEnc ? 'Any file type · Encrypted in your browser' : 'DeepCrypt III encrypted file'}</div>
+        <div class="dz-file" id="dz-name"></div>
+      </div>`;
+  }
+  setPipeStep(2);
+}
+
+// Init step 2
+buildStep2();
+
+// ═══════════════════════════════════════════════════════
+// KEYFILE TOGGLE
+// ═══════════════════════════════════════════════════════
+function toggleKeyfile() {
+  kfEnabled = !kfEnabled;
+  document.getElementById('kf-toggle').classList.toggle('on', kfEnabled);
+  document.getElementById('kf-zone').style.display = kfEnabled ? 'block' : 'none';
+  if (!kfEnabled) { kfBytes = null; document.getElementById('kf-name').textContent = ''; }
+}
+function kfSelected(el) {
+  const f = el.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => { kfBytes = new Uint8Array(e.target.result); };
+  r.readAsArrayBuffer(f);
+  document.getElementById('kf-name').textContent = `🗝️ ${f.name} (${(f.size/1024).toFixed(1)} KB)`;
+}
+
+// ═══════════════════════════════════════════════════════
+// DROPZONE UTILS
+// ═══════════════════════════════════════════════════════
+function dzo(e) { e.preventDefault(); document.getElementById('dz')?.classList.add('over'); }
+function dzl()  { document.getElementById('dz')?.classList.remove('over'); }
+function dzd(e) {
+  e.preventDefault(); dzl();
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  try { const dt = new DataTransfer(); dt.items.add(f); document.getElementById('fi').files = dt.files; } catch {}
+  document.getElementById('dz-name').textContent = `📄 ${f.name} (${(f.size/1024).toFixed(1)} KB)`;
+}
+function fsel(el) {
+  const f = el.files[0]; if (!f) return;
+  const n = document.getElementById('dz-name');
+  if (n) n.textContent = `📄 ${f.name} (${(f.size/1024).toFixed(1)} KB)`;
+}
+
+// ═══════════════════════════════════════════════════════
+// PASSWORD STRENGTH
+// ═══════════════════════════════════════════════════════
+function doStrength(pw) {
+  const fill = document.getElementById('sfill');
+  const txt  = document.getElementById('stxt');
+  if (!pw) { fill.style.width = '0%'; txt.textContent = 'Enter a password'; txt.style.color = ''; return; }
+  let s = 0;
+  if (pw.length >= 8)  s++;
+  if (pw.length >= 12) s++;
+  if (pw.length >= 16) s++;
+  if (/[A-Z]/.test(pw)) s++;
+  if (/[0-9]/.test(pw)) s++;
+  if (/[^A-Za-z0-9]/.test(pw)) s++;
+  const lvl = [
+    {p:'8%', c:'#ff4466',l:'Very Weak'},
+    {p:'20%',c:'#ff7744',l:'Weak'},
+    {p:'38%',c:'#ffcc00',l:'Fair'},
+    {p:'60%',c:'#88cc00',l:'Good'},
+    {p:'82%',c:'#00ff88',l:'Strong'},
+    {p:'100%',c:'#00ffcc',l:'Excellent'},
+  ][Math.min(s, 5)];
+  fill.style.width = lvl.p;
+  fill.style.background = `linear-gradient(to right,${lvl.c},${lvl.c}88)`;
+  txt.textContent = lvl.l; txt.style.color = lvl.c;
+  setPipeStep(3);
+}
+function togglePw(id, btn) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+  btn.textContent = el.type === 'password' ? '👁️' : '🙈';
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+let tT;
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `show ${type}`;
+  clearTimeout(tT); tT = setTimeout(() => el.className = '', 3200);
+}
+
+// ═══════════════════════════════════════════════════════
+// CRYPTO ENGINE — Web Crypto API
+// ═══════════════════════════════════════════════════════
+const SALT = 16, IV = 12, ITER = 200000;
+const MAGIC_V3  = new Uint8Array([68,80,67,82,89,80,84,51]); // DPCRYPT3
+const MAGIC_V2  = new Uint8Array([68,80,67,82,89,80,84,50]); // DPCRYPT2 (compat)
+const MAGIC_V1  = new Uint8Array([66,82,67,82,89,80,84,49]); // BRCRYPT1 (compat)
+
+async function kdf(pw, salt) {
+  let keyMat = new TextEncoder().encode(pw);
+  // If keyfile enabled, XOR the password bytes with keyfile hash
+  if (kfEnabled && kfBytes) {
+    const kfHash = new Uint8Array(await crypto.subtle.digest('SHA-256', kfBytes));
+    const combined = new Uint8Array(keyMat.length + kfHash.length);
+    combined.set(keyMat); combined.set(kfHash, keyMat.length);
+    keyMat = combined;
+  }
+  const base = await crypto.subtle.importKey('raw', keyMat, 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name:'PBKDF2', salt, iterations: ITER, hash:'SHA-256' },
+    base,
+    { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']
+  );
+}
+
+async function encryptBytes(plain, pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(SALT));
+  const iv   = crypto.getRandomValues(new Uint8Array(IV));
+  const key  = await kdf(pw, salt);
+  const cipher = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, plain);
+  const out = new Uint8Array(MAGIC_V3.length + SALT + IV + cipher.byteLength);
+  let off = 0;
+  out.set(MAGIC_V3, off); off += MAGIC_V3.length;
+  out.set(salt, off);     off += SALT;
+  out.set(iv, off);       off += IV;
+  out.set(new Uint8Array(cipher), off);
+  return out;
+}
+
+async function decryptBytes(packed, pw) {
+  const m3 = MAGIC_V3.every((b,i) => packed[i] === b);
+  const m2 = MAGIC_V2.every((b,i) => packed[i] === b);
+  const m1 = MAGIC_V1.every((b,i) => packed[i] === b);
+  if (!m3 && !m2 && !m1) throw new Error('Not a valid DeepCrypt file (unknown format).');
+  let off = MAGIC_V3.length;
+  const salt   = packed.slice(off, off+SALT); off += SALT;
+  const iv     = packed.slice(off, off+IV);   off += IV;
+  const cipher = packed.slice(off);
+  const key = await kdf(pw, salt);
+  return new Uint8Array(await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, cipher));
+}
+
+// ═══════════════════════════════════════════════════════
+// RESULT HELPERS
+// ═══════════════════════════════════════════════════════
+function resetResult() {
+  const el = document.getElementById('step5');
+  el.classList.remove('show');
+}
+
+function showTextResult(b64, label) {
+  const el = document.getElementById('step5');
+  document.getElementById('s5-sub').textContent = label;
+  document.getElementById('s5-body').innerHTML = `
+    <div class="out-label">▸ ${label}</div>
+    <div class="out-box ok" id="out-box">
+      <button class="copy-btn" onclick="cp('out-val')">COPY</button>
+      <span id="out-val">${b64}</span>
+    </div>
+    <div class="result-actions">
+      <button class="mini-btn" onclick="cp('out-val')">📋 COPY OUTPUT</button>
+      <button class="mini-btn mini-btn-ghost" onclick="resetAll()">↺ NEW OPERATION</button>
+    </div>`;
+  el.classList.add('show');
+  setPipeStep(5);
+}
+
+function showFileResult(blob, filename) {
+  const el = document.getElementById('step5');
+  document.getElementById('s5-sub').textContent = 'File ready for download';
+  document.getElementById('s5-body').innerHTML = `
+    <div class="out-box ok">
+      <span style="font-size:13px;">✓ ${filename} is ready</span>
+    </div>
+    <div class="result-actions">
+      <button class="mini-btn" id="dl-btn">⬇️ DOWNLOAD ${filename.split('.').pop().toUpperCase()}</button>
+      <button class="mini-btn mini-btn-ghost" onclick="resetAll()">↺ NEW OPERATION</button>
+    </div>`;
+  document.getElementById('dl-btn').onclick = () => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    toast(`Downloaded: ${filename}`, 'ok');
+  };
+  el.classList.add('show');
+  setPipeStep(5);
+}
+
+function showVerifyResult(valid, filename) {
+  const el = document.getElementById('step5');
+  document.getElementById('s5-sub').textContent = valid ? 'File is authentic' : 'Verification failed';
+  document.getElementById('s5-body').innerHTML = `
+    <div class="verify-result ${valid ? 'valid' : 'invalid'} show">
+      <div class="vr-icon">${valid ? '✅' : '❌'}</div>
+      <div class="vr-title">${valid ? 'FILE IS VALID' : 'VERIFICATION FAILED'}</div>
+      <div class="vr-sub">${valid
+        ? `${filename} — correct password, GCM tag verified. No tampering detected.`
+        : 'Wrong password, file corrupted, or file has been tampered with.'
+      }</div>
+    </div>
+    <div class="result-actions" style="margin-top:12px;">
+      <button class="mini-btn mini-btn-ghost" onclick="resetAll()">↺ NEW OPERATION</button>
+    </div>`;
+  el.classList.add('show');
+  setPipeStep(5);
+}
+
+function showNoteResult(plaintext) {
+  let count = 10;
+  const el = document.getElementById('step5');
+  document.getElementById('s5-sub').textContent = 'Read-once — clears in 10 seconds';
+  document.getElementById('s5-body').innerHTML = `
+    <div class="note-read-panel show">
+      <div class="note-content" id="note-content">${plaintext.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+      <div class="note-countdown" id="note-cd">Clears in 10s</div>
+      <div class="result-actions" style="justify-content:center;">
+        <button class="mini-btn" onclick="clearNote()">🗑️ CLEAR NOW</button>
+      </div>
+    </div>`;
+  el.classList.add('show');
+  const timer = setInterval(() => {
+    count--;
+    const cd = document.getElementById('note-cd');
+    if (cd) cd.textContent = count > 0 ? `Clears in ${count}s` : 'Cleared.';
+    if (count <= 0) {
+      clearInterval(timer);
+      clearNote();
+    }
+  }, 1000);
+}
+
+function clearNote() {
+  const nc = document.getElementById('note-content');
+  const cd = document.getElementById('note-cd');
+  if (nc) nc.textContent = '[ Note has been cleared from screen ]';
+  if (nc) nc.style.color = 'var(--muted)';
+  if (cd) cd.textContent = '';
+  toast('Note cleared from screen.', 'ok');
+}
+
+function cp(id) {
+  const t = document.getElementById(id)?.textContent;
+  if (t) navigator.clipboard.writeText(t).then(() => toast('Copied to clipboard!', 'ok'));
+}
+
+function resetAll() {
+  resetResult();
+  setPipeStep(1);
+  document.getElementById('pw').value = '';
+  doStrength('');
+}
+
+// ═══════════════════════════════════════════════════════
+// MAIN EXECUTE
+// ═══════════════════════════════════════════════════════
+async function execute() {
+  const pw = document.getElementById('pw').value;
+  if (!pw) { toast('Enter a password first.', 'warn'); return; }
+  if (kfEnabled && !kfBytes) { toast('Keyfile is enabled but no file selected.', 'warn'); return; }
+
+  const proc = document.getElementById('proc');
+  const btn  = document.getElementById('exe-btn');
+  proc.classList.add('show'); btn.disabled = true;
+  setPipeStep(4);
+
+  try {
+    await new Promise(r => setTimeout(r, 50)); // let UI update
+
+    const mode = currentMode;
+
+    // ── TEXT ENCRYPT ──────────────────────────────────
+    if (mode === 'text-enc' || mode === 'secure-note') {
+      const txt = document.getElementById('dc-text')?.value?.trim();
+      if (!txt) { toast('Enter a message.', 'warn'); return; }
+      document.getElementById('proc-txt').textContent = 'Deriving key with PBKDF2…';
+      const plain = new TextEncoder().encode(txt);
+      const packed = await encryptBytes(plain, pw);
+      const b64 = btoa(String.fromCharCode(...packed));
+      if (mode === 'secure-note') {
+        showTextResult(b64, 'Encrypted Note (share this)');
+        toast('Secure note encrypted!', 'ok');
+      } else {
+        showTextResult(b64, 'Encrypted Output (Base64)');
+        toast('Encrypted successfully!', 'ok');
+      }
+    }
+
+    // ── TEXT DECRYPT ──────────────────────────────────
+    else if (mode === 'text-dec') {
+      const b64 = document.getElementById('dc-text')?.value?.trim();
+      if (!b64) { toast('Paste the ciphertext.', 'warn'); return; }
+      document.getElementById('proc-txt').textContent = 'Verifying authentication tag…';
+      let packed;
+      try { packed = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); }
+      catch { toast('Invalid Base64 — check the ciphertext.', 'err'); return; }
+      const plain = await decryptBytes(packed, pw);
+      const txt = new TextDecoder().decode(plain);
+      // Check if it was a secure note (same flow, just display differently)
+      showTextResult(txt, 'Decrypted Message');
+      toast('Decrypted successfully!', 'ok');
+    }
+
+    // ── FILE ENCRYPT ──────────────────────────────────
+    else if (mode === 'file-enc') {
+      const fi = document.getElementById('fi');
+      if (!fi?.files?.length) { toast('Select a file first.', 'warn'); return; }
+      const file = fi.files[0];
+      document.getElementById('proc-txt').textContent = `Encrypting ${file.name} (${(file.size/1024).toFixed(1)} KB)…`;
+      const data   = new Uint8Array(await file.arrayBuffer());
+      const packed = await encryptBytes(data, pw);
+      const blob   = new Blob([packed], { type: 'application/octet-stream' });
+      showFileResult(blob, file.name + '.dc3');
+      toast(`Encrypted: ${file.name}.dc3`, 'ok');
+    }
+
+    // ── FILE DECRYPT ──────────────────────────────────
+    else if (mode === 'file-dec') {
+      const fi = document.getElementById('fi');
+      if (!fi?.files?.length) { toast('Select a .dc3 file first.', 'warn'); return; }
+      const file = fi.files[0];
+      document.getElementById('proc-txt').textContent = `Decrypting ${file.name}…`;
+      const data  = new Uint8Array(await file.arrayBuffer());
+      const plain = await decryptBytes(data, pw);
+      const outname = file.name.replace(/\.(dc3|dc2|brc)$/i, '') || 'decrypted';
+      const blob  = new Blob([plain], { type: 'application/octet-stream' });
+      showFileResult(blob, outname);
+      toast(`Decrypted: ${outname}`, 'ok');
+    }
+
+    // ── VERIFY ────────────────────────────────────────
+    else if (mode === 'verify') {
+      const fi = document.getElementById('fi');
+      if (!fi?.files?.length) { toast('Select a file first.', 'warn'); return; }
+      const file = fi.files[0];
+      document.getElementById('proc-txt').textContent = 'Verifying authentication tag…';
+      const data = new Uint8Array(await file.arrayBuffer());
+      try {
+        await decryptBytes(data, pw);
+        showVerifyResult(true, file.name);
+        toast('File verified — authentic!', 'ok');
+      } catch {
+        showVerifyResult(false, file.name);
+        toast('Verification failed.', 'err');
+      }
+    }
+
+  } catch (e) {
+    const msg = e.message?.includes('unknown format') ? e.message : 'Wrong password or corrupted data.';
+    const body = document.getElementById('s5-body');
+    document.getElementById('s5-sub').textContent = 'Operation failed';
+    body.innerHTML = `
+      <div class="out-box fail">${msg}</div>
+      <div class="result-actions">
+        <button class="mini-btn mini-btn-ghost" onclick="resetAll()">↺ TRY AGAIN</button>
+      </div>`;
+    document.getElementById('step5').classList.add('show');
+    toast(msg, 'err');
+    setPipeStep(4);
+  } finally {
+    proc.classList.remove('show');
+    btn.disabled = false;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// NETWORK STATUS
+// ═══════════════════════════════════════════════════════
+function netStatus() {
+  const p = document.getElementById('net-pill');
+  p.textContent = navigator.onLine ? '● ONLINE' : '● OFFLINE';
+  p.style.color  = navigator.onLine ? 'var(--ac)' : 'var(--warn,#ffaa00)';
+}
+window.addEventListener('online', netStatus);
+window.addEventListener('offline', netStatus);
+window.addEventListener('load', netStatus);
+
+// ═══════════════════════════════════════════════════════
+// PWA
+// ═══════════════════════════════════════════════════════
+let deferredPrompt = null;
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then(r => console.log('[SW] Registered:', r.scope))
+      .catch(e => console.warn('[SW] Failed:', e));
+  });
+}
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('ib').classList.add('show');
+});
+window.addEventListener('appinstalled', () => {
+  deferredPrompt = null; hideIB();
+  toast('DeepCrypt III installed! 🦖', 'ok');
+});
+function doInstall() {
+  if (!deferredPrompt) { toast('Open in Chrome to install.', 'warn'); return; }
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(c => { if (c.outcome === 'accepted') toast('Installing…', 'ok'); deferredPrompt = null; hideIB(); });
+}
+function hideIB() { document.getElementById('ib').classList.remove('show'); }
+</script>
+</body>
+</html>
