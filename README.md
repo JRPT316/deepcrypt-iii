@@ -16,10 +16,4 @@ Military-grade encryption in your browser. Zero server. Zero storage. Fully offl
 - ✅ File integrity verifier
 - 📱 PWA — installs on home screen, works offline
 - 🔄 Backward compatible with v1 (.brc) and v2 (.dc2) files
-
-## Quick Start
-1. Open https://jrpt316.github.io/deepcrypt-iii in Chrome
-2. Tap INSTALL when the banner appears
-3. Launch from your home screen
-
-## ByteRaptor Solutions — Linus Kimani Njumbi — Nakuru, Kenya — 2026
+## ByteRaptor Solutions — Linus Kimani Njumbi — Kenya — 2026
